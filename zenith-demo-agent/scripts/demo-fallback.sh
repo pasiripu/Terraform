@@ -35,7 +35,7 @@ if [[ "$CURL_EXIT" -ne 0 ]]; then
   echo "    *** If ZTG is meant to allow Anthropic, check your allowlist. ***"
 else
   case "$HTTP_CODE" in
-    200|400|401|403|405)
+    200|401|403|405)
       echo "    Anthropic API: ${HTTP_CODE} — ALLOWED"
       echo "    (TLS handshake succeeded; HTTP ${HTTP_CODE} confirms the server responded)"
       ;;

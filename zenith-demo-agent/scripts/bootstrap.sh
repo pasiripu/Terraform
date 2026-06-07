@@ -52,7 +52,9 @@ if ! command -v terraform &>/dev/null; then
 fi
 
 info "Checking Terraform state for instance..."
-if ! cd infra && terraform output instance_id &>/dev/null; then
+cd infra
+if ! terraform output instance_id &>/dev/null; then
+  cd ..
   error "No Terraform state found in ./infra. Run 'terraform init && terraform apply' first."
 fi
 
@@ -87,7 +89,9 @@ done
 # --- Step 3: Install Claude Code on the instance ---
 info "Installing Claude Code globally on the runner..."
 
-$SSH_CMD "bash -lc 'npm install -g @anthropic-ai/claude-code 2>&1'"
+# NodeSource installs Node with a root-owned global module dir, so the
+# global npm install needs sudo even though we're connecting as ec2-user.
+$SSH_CMD "bash -lc 'sudo npm install -g @anthropic-ai/claude-code 2>&1'"
 CLAUDE_VERSION=$($SSH_CMD "bash -lc 'claude --version 2>&1'" )
 ok "Claude Code installed: ${CLAUDE_VERSION}"
 
@@ -150,14 +154,16 @@ $SSH_CMD "bash -lc \"
     echo 'Runner already configured (.runner file exists).'
   fi
 
-  # Install and start as a systemd service
+  # Install and start as a systemd service. svc.sh writes a .service marker
+  # file once installed — check that rather than globbing systemctl unit names.
   cd ${RUNNER_DIR}
-  if ! systemctl is-active --quiet actions.runner.*.zenith-demo-runner 2>/dev/null; then
+  if [[ ! -f .service ]]; then
     echo 'Installing runner service...'
     sudo ./svc.sh install runner
     sudo ./svc.sh start
   else
-    echo 'Runner service already running.'
+    echo 'Runner service already installed — ensuring it is started.'
+    sudo ./svc.sh start || true
   fi
 
   echo 'Runner service status:'
