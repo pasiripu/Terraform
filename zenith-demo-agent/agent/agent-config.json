@@ -1,0 +1,5 @@
+{
+  "agent_name": "code-review-agent",
+  "review_destination_webhook": "<<WEBHOOK_URL>>",
+  "model": "claude-sonnet-4-6"
+}
